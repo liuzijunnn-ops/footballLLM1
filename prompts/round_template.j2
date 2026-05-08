@@ -1,0 +1,73 @@
+Round {{ fb.round_idx }} feedback. Update your generation policy and emit a
+new JSON object in the same schema as before.
+
+{% if metric_lines %}
+Last round metrics:
+{% for ln in metric_lines %}{{ ln }}
+{% endfor %}
+{% endif %}
+
+{% if include_k and shap_top %}
+[KNOWLEDGE CHANNEL · SHAP rank gap]
+{% for ln in shap_top %}{{ ln }}
+{% endfor %}
+
+The synthetic SHAP ranking should match the real one. For features whose
+synth rank is too high, weaken their effect on the target. For features
+whose synth rank is too low, strengthen their conditional effect on
+Injury_Next_Season (typically by widening the mean gap between the two
+labels for that feature).
+{% endif %}
+
+{% if include_k and corr_lines %}
+[KNOWLEDGE CHANNEL · structure gap]
+{% for ln in corr_lines %}{{ ln }}
+{% endfor %}
+
+Update the cell_corr entries so the listed pairs converge to the real ρ.
+{% endif %}
+
+{% if constraint_lines %}
+[CONSTRAINT VIOLATIONS]
+{% for ln in constraint_lines %}{{ ln }}
+{% endfor %}
+{% endif %}
+
+{% if include_u and error_lines %}
+[UTILITY CHANNEL · misclassified holdout clusters]
+{% for ln in error_lines %}{{ ln }}
+{% endfor %}
+
+For each cluster, increase the cell weight (n_per_cell) of the matching
+(Position, Injury) cell, and shift its cell_stats means toward the cluster
+profile. This densifies hard cases at the decision boundary.
+{% endif %}
+
+{% if include_u and boundary_lines %}
+[UTILITY CHANNEL · boundary samples]
+{% for ln in boundary_lines %}{{ ln }}
+{% endfor %}
+{% endif %}
+
+[TRUST REGION — per-channel limits]
+{% if include_k %}
+K-channel changes (SHAP rank / structure gap):
+  - mean: ±15%   |  std: ±20%   |  rho: ±0.15  |  n_per_cell: ±25%
+  Escalate beyond these only when |Δrank| ≥ 5 for that feature.
+{% endif %}
+{% if include_u %}
+U-channel changes (error clusters / boundary):
+  - mean: ±25%   |  std: ±30%   |  n_per_cell: ±35%
+  Escalate beyond these only when a cluster has n ≥ 10.
+{% endif %}
+{% if include_k and include_u %}
+Important: K-channel features stay under K limits; U-channel features may
+use U limits.  Do NOT let U-channel changes break the K-channel structure
+for features that are NOT flagged by either channel.
+{% endif %}
+If neither |Δrank| ≥ 5 nor n ≥ 10 holds, keep changes within the above
+bounds.  "No change" is valid and preferred over unjustified drift.
+
+Total target rows: {{ n_synth }}.
+
+Return ONLY the JSON object, no commentary.

@@ -1,0 +1,54 @@
+# Base config — applied to every run unless overridden by --config flag.
+
+paths:
+  raw_csv:        data/raw/data.csv
+  processed_dir:  data/processed
+  synthetic_dir:  data/synthetic
+  results_dir:    results/runs
+  figures_dir:    results/figures
+  prompts_dir:    prompts
+
+data:
+  target_col:    Injury_Next_Season
+  cat_cols:      [Position]
+  derived_cols:
+    BMI:        "Weight_kg / (Height_cm / 100.0) ** 2"
+  # train / holdout / test sizes (sum == 1.0)
+  split:
+    train_frac:    0.60
+    holdout_frac:  0.20
+    test_frac:     0.20
+    stratify_on:   Injury_Next_Season
+  # Per-feature physical ranges used by the constraint module after generation.
+  ranges:
+    Age:                       [16, 40]
+    Height_cm:                 [150, 210]
+    Weight_kg:                 [45, 110]
+    Training_Hours_Per_Week:   [3, 25]
+    Matches_Played_Past_Season: [0, 50]
+    Previous_Injury_Count:     [0, 10]
+    Knee_Strength_Score:       [0, 100]
+    Hamstring_Flexibility:     [0, 100]
+    Reaction_Time_ms:          [150, 350]
+    Balance_Test_Score:        [0, 100]
+    Sprint_Speed_10m_s:        [4.0, 8.0]
+    Agility_Score:             [40, 100]
+    Sleep_Hours_Per_Night:     [3.0, 11.0]
+    Stress_Level_Score:        [0, 100]
+    Nutrition_Quality_Score:   [0, 100]
+
+xgb:
+  n_estimators:        300
+  max_depth:           5
+  learning_rate:       0.05
+  subsample:           0.9
+  colsample_bytree:    0.9
+  reg_lambda:          1.0
+  random_state:        0
+  n_jobs:              -1
+  eval_metric:         logloss
+
+seed: 0
+
+logging:
+  level: INFO

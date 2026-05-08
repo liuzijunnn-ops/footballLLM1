@@ -1,0 +1,43 @@
+# Experiment-level knobs. Override on CLI with --rounds, --feedback, --seed.
+
+run_name: joint_main
+rounds: 10
+n_synth: 800
+
+generator:
+  kind: llm                # one of: tvae | llm | mixup | mock
+  mixup_lambda: 0.5        # only used if kind == mixup; weight on llm side
+
+feedback:
+  mode: joint              # one of: joint | k_only | u_only | alternating | none
+  knowledge:
+    top_features_for_rank_delta: 8
+    top_pairs_for_corr_delta:    5
+    constraint_violation_threshold: 0.02   # >2 % triggers extra warning
+  utility:
+    n_error_clusters:      6
+    boundary_window:       0.10
+    ece_n_bins:            10
+
+joint:
+  # Weights for J = α·ρ + β·AUC + γ·(1-ECE) + δ·(1 - ‖ΔΣ‖_F / Σ_max)
+  #
+  # Empirical finding from the first ablation sweep:
+  #   - sigma_term sat in 0.43-0.62 across all variants → low discrimination
+  #   - ECE was the worst-performing component (0.30-0.44 vs TVAE 0.14)
+  # We re-balance toward ECE and zero out the noise-floor sigma term.
+  alpha: 0.35              # SHAP rho
+  beta:  0.40              # downstream AUC
+  gamma: 0.25              # 1 - ECE  (was 0.10)
+  delta: 0.00              # 1 - ‖ΔΣ‖_F / Σ_max  (was 0.10, dropped)
+
+early_stop:
+  enabled: true
+  # Loosened from (2,2): joint trajectories are non-monotonic — seed-1 dipped
+  # at round 1 and recovered to the global best at round 5. Patience=2 was
+  # killing potential before it could recover.
+  patience: 3
+  min_rounds: 3
+  gam_check_after: 4       # only fit GAM inverted-U after this round
+
+n_seeds: 5
